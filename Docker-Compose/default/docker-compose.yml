@@ -1,0 +1,331 @@
+version: "3.8"
+
+services:
+
+  userdb:
+    image: mysql
+    container_name: userdb
+    ports:
+      - 3301:3306
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    environment:
+      MYSQL_ROOT_PASSWORD: Legato140
+      MYSQL_DATABASE: userdb_yt
+    networks:
+      - BHIMESH
+
+  bookingdb:
+    image: mysql
+    container_name: bookingdb
+    ports:
+      - 3305:3306
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    environment:
+      MYSQL_ROOT_PASSWORD: Legato140
+      MYSQL_DATABASE: bookingservicedb_yt
+    networks:
+      - BHIMESH
+
+  saloondb:
+    image: mysql
+    container_name: saloondb
+    ports:
+      - 3302:3306
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    environment:
+      MYSQL_ROOT_PASSWORD: Legato140
+      MYSQL_DATABASE: saloondb_yt
+    networks:
+      - BHIMESH
+
+  categorydb:
+    image: mysql
+    container_name: categorydb
+    ports:
+      - 3303:3306
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    environment:
+      MYSQL_ROOT_PASSWORD: Legato140
+      MYSQL_DATABASE: categorydb_yt
+    networks:
+      - BHIMESH
+
+  offersdb:
+    image: mysql
+    container_name: offersdb
+    ports:
+      - 3304:3306
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    environment:
+      MYSQL_ROOT_PASSWORD: Legato140
+      MYSQL_DATABASE: serviceoffersdb_yt
+    networks:
+      - BHIMESH
+
+  paymentdb:
+    image: mysql
+    container_name: paymentdb
+    ports:
+      - 3307:3306
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    environment:
+      MYSQL_ROOT_PASSWORD: Legato140
+      MYSQL_DATABASE: paymentsdb_yt
+    networks:
+      - BHIMESH
+
+  eurekaserver:
+    image: "bhimesh1998/saloon-eureka:v1"
+    container_name: eurekaserver
+    ports:
+      - 8070:8070
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent http://localhost:8070/actuator/health/readiness | grep UP || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          memory: 700m
+    networks:
+      - BHIMESH
+
+
+  gatewayserver:
+    image: "bhimesh1998/saloon-apigateway:v1"
+    ports:
+      - "5000:5000"
+    container_name: gatewayserver
+    healthcheck:
+      test: "curl --fail --silent localhost:5000/actuator/health/readiness | grep UP || exit 1"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    #    depends_on:
+    #      configserver:
+    #        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 700m
+    environment:
+      SPRING_APPLICATION_NAME: "gatewayserver"
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eurekaserver:8070/eureka/
+      # SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK-SET-URI: "http://keycloak:8080/realms/master/protocol/openid-connect/certs"
+    networks:
+      - BHIMESH
+
+
+  user:
+    image: "bhimesh1998/saloon-user:v1"
+    container_name: User-Service
+    ports:
+      - 5001:5001
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent http://localhost:5001/actuator/health/readiness | grep UP || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    environment:
+      SPRING_APPLICATION_NAME: "User-Service"
+      SPRING_DATASOURCE_URL: jdbc:mysql://userdb:3306/userdb_yt
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: Legato140
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eurekaserver:8070/eureka
+    depends_on:
+      userdb:
+        condition: service_healthy
+      eurekaserver:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 700m
+    networks:
+      - BHIMESH
+
+  saloon:
+    image: "bhimesh1998/saloon-saloon:v1"
+    container_name: Saloon-Service
+    ports:
+      - 5002:5002
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent http://localhost:5002/actuator/health/readiness | grep UP || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    environment:
+      SPRING_APPLICATION_NAME: "Saloon-Service"
+      SPRING_DATASOURCE_URL: jdbc:mysql://saloondb:3306/saloondb_yt
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: Legato140
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eurekaserver:8070/eureka
+    depends_on:
+      saloondb:
+        condition: service_healthy
+      eurekaserver:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 700m
+    networks:
+      - BHIMESH
+
+  category:
+    image: "bhimesh1998/saloon-category:v1"
+    container_name: Category-Service
+    ports:
+      - 5003:5003
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent http://localhost:5003/actuator/health/readiness | grep UP || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    environment:
+      SPRING_APPLICATION_NAME: "Category-Service"
+      SPRING_DATASOURCE_URL: jdbc:mysql://categorydb:3306/categorydb_yt
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: Legato140
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eurekaserver:8070/eureka
+    depends_on:
+      categorydb:
+        condition: service_healthy
+      eurekaserver:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 700m
+    networks:
+      - BHIMESH
+
+  offers:
+    image: "bhimesh1998/saloon-offers:v1"
+    container_name: ServiceOffers-Service
+    ports:
+      - 5004:5004
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent http://localhost:5004/actuator/health/readiness | grep UP || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    environment:
+      SPRING_APPLICATION_NAME: "ServiceOffers-Service"
+      SPRING_DATASOURCE_URL: jdbc:mysql://offersdb:3306/serviceoffersdb_yt
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: Legato140
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eurekaserver:8070/eureka
+    depends_on:
+      offersdb:
+        condition: service_healthy
+      eurekaserver:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 700m
+    networks:
+      - BHIMESH
+
+
+
+  booking:
+    image: "bhimesh1998/saloon-booking:v1"
+    container_name: Booking-Service
+    ports:
+      - 5005:5005
+    healthcheck:
+      test: [ "CMD-SHELL", "curl --fail --silent http://localhost:5005/actuator/health/readiness | grep UP || exit 1" ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    environment:
+      SPRING_APPLICATION_NAME: "Booking-Service"
+      SPRING_DATASOURCE_URL: jdbc:mysql://bookingdb:3306/bookingservicedb_yt
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: Legato140
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eurekaserver:8070/eureka
+    depends_on:
+      bookingdb:
+        condition: service_healthy
+      eurekaserver:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 700m
+    networks:
+      - BHIMESH
+
+
+  payment:
+    image: "bhimesh1998/saloon-payment:v1"
+    container_name: Payment-Service
+    ports:
+      - 5006:5006
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent http://localhost:5006/actuator/health/readiness | grep UP || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    environment:
+      SPRING_APPLICATION_NAME: "Payment-Service"
+      SPRING_DATASOURCE_URL: jdbc:mysql://paymentdb:3306/paymentsdb_yt
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: Legato140
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eurekaserver:8070/eureka
+    depends_on:
+      paymentdb:
+        condition: service_healthy
+      eurekaserver:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 700m
+    networks:
+      - BHIMESH
+
+networks:
+  BHIMESH:
+    driver: bridge
